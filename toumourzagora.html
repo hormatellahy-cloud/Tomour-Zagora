@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>تمور زاكورة - إشعارات وطلبات</title>
+
+<style>
+body { font-family: Arial, sans-serif; background: #f5f0e6; margin:0; padding:0; direction: rtl; }
+header { background: #7a4e2d; color:white; text-align:center; padding:15px; }
+.logo { width:120px; border-radius:50%; object-fit:cover; }
+nav a { color:white; margin:0 10px; text-decoration:none; font-weight:bold; }
+nav a:hover { text-decoration:underline; }
+
+.container { padding:20px; }
+
+.btn {
+  background:#c97b3b; color:white; border:none; padding:10px 15px;
+  cursor:pointer; border-radius:8px; margin:5px 5px 5px 0; display:inline-block;
+  text-decoration:none;
+}
+.btn:hover { background:#a9652f; }
+
+.notification { background:white; padding:10px; margin:10px 0;
+  border-right:5px solid #7a4e2d; border-radius:6px;
+  display:flex; justify-content:space-between; align-items:center;
+}
+.time { font-size:12px; color:gray; }
+.delete { background:red; color:white; border:none; padding:5px 8px; border-radius:5px; cursor:pointer; }
+
+.products { display:flex; gap:15px; flex-wrap:wrap; margin-bottom:20px; }
+.card {
+  background:white; padding:10px; border-radius:10px; width:150px; text-align:center;
+  box-shadow:0 2px 5px rgba(0,0,0,0.2); cursor:pointer; transition:transform 0.2s;
+}
+.card:hover { transform:scale(1.05); }
+.card img { width:100%; height:100px; object-fit:cover; border-radius:8px; }
+.selected { border:3px solid #c97b3b; }
+
+input { width:100%; padding:10px; margin:5px 0; border-radius:5px; border:1px solid #ccc; }
+#prix { font-weight:bold; margin-top:5px; }
+</style>
+</head>
+
+<body>
+
+<header>
+  <img src="logo.png" class="logo" alt="تمور زاكورة">
+  <h1>تمور زاكورة - لوحة الإشعارات وطلبات</h1>
+  <nav>
+    <a href="#">الرئيسية</a>
+    <a href="#">التمور</a>
+    <a href="#">الطلبات</a>
+    <a href="#">تواصل معنا</a>
+  </nav>
+  <div style="margin-top:10px;">📞 الهاتف: 0675086335</div>
+</header>
+
+<div class="container">
+
+  <!-- أزرار الإشعارات و Google و مشاركة -->
+  <a class="btn" href="#" onclick="addNotification()">➕ إضافة إشعار</a>
+  <a class="btn" href="#" onclick="clearAll()">🗑️ مسح الكل</a>
+  <a class="btn" href="https://wa.me/212675086335" target="_blank">📱 واتساب</a>
+  <button class="btn" onclick="partagerLien()">📤 مشاركة الصفحة لشخص</button>
+
+  <div id="notifications"></div>
+
+  <hr>
+
+  <!-- اختيار النوع بالصور -->
+  <h2>🍯 اختار نوع/أنواع التمر</h2>
+  <div class="products">
+    <div class="card" data-type="Mejhoul" data-price="70">
+      <img src="mejhoul.jpg">
+      <p>Medjoul</p>
+      <p>70 dh/kg</p>
+      <input type="number" class="qte" placeholder="الكمية (kg)" min="0">
+    </div>
+    <div class="card" data-type="Boufeggous" data-price="50">
+      <img src="boufeggous.jpg">
+      <p>Boufeggous</p>
+      <p>50 dh/kg</p>
+      <input type="number" class="qte" placeholder="الكمية (kg)" min="0">
+    </div>
+    <div class="card" data-type="Khalt" data-price="30">
+      <img src="khalt.jpg">
+      <p>Khalt</p>
+      <p>30 dh/kg</p>
+      <input type="number" class="qte" placeholder="الكمية (kg)" min="0">
+    </div>
+  </div>
+
+  <!-- الفورم ديال الطلب -->
+  <h2>🛒 الطلب</h2>
+  <input type="text" id="nom" placeholder="الاسم">
+  <input type="text" id="tel" placeholder="الهاتف">
+  <input type="text" id="ville" placeholder="المدينة">
+  <p id="prix">الثمن: 0 dh</p>
+
+  <!-- أزرار إرسال الطلب -->
+  <button class="btn" onclick="envoyer('direct')">📤 إرسال لشخص</button>
+  <button class="btn" onclick="envoyer('groupe')">📤 مشاركة في مجموعة / صفحة</button>
+  <button class="btn" onclick="envoyer('collegue')">📤 إرسال لزميلتي</button>
+
+</div>
+
+<script>
+// إشعارات
+let count = 1;
+function getTime(){ return new Date().toLocaleTimeString(); }
+function saveToStorage(){ localStorage.setItem("notifications", document.getElementById("notifications").innerHTML); }
+function loadFromStorage(){ document.getElementById("notifications").innerHTML = localStorage.getItem("notifications") || ""; }
+function addNotification(){
+  const div = document.createElement('div');
+  div.className = 'notification';
+  div.innerHTML = `<div>📦 وصل منتوج جديد رقم ${count}<div class="time">⏰ ${getTime()}</div></div>
+                   <button class="delete" onclick="this.parentElement.remove(); saveToStorage()">X</button>`;
+  document.getElementById('notifications').prepend(div);
+  count++;
+  saveToStorage();
+}
+function clearAll(){ document.getElementById("notifications").innerHTML=""; localStorage.removeItem("notifications"); }
+loadFromStorage();
+
+// اختيار أنواع التمر
+let selectedTypes = [];
+document.querySelectorAll(".card").forEach(card=>{
+  const qteInput = card.querySelector(".qte");
+  qteInput.addEventListener("input", calculer);
+  card.addEventListener("click", ()=>{
+    card.classList.toggle("selected");
+    const type = card.dataset.type;
+    const price = parseFloat(card.dataset.price);
+    const existing = selectedTypes.find(t=>t.type===type);
+    if(!existing){ selectedTypes.push({type:type, price:price, qte:parseFloat(qteInput.value)||0}); }
+    calculer();
+  });
+});
+
+function calculer(){
+  let total=0;
+  selectedTypes.forEach(t=>{
+    const card = Array.from(document.querySelectorAll(".card")).find(c=>c.dataset.type===t.type);
+    const qteInput = card.querySelector(".qte");
+    t.qte = parseFloat(qteInput.value)||0;
+    total += t.qte * t.price;
+  });
+  document.getElementById("prix").innerText="الثمن: "+total+" dh";
+}
+
+// إرسال طلب WhatsApp
+function envoyer(typeEnvoi){
+  const nom=document.getElementById("nom").value;
+  const tel=document.getElementById("tel").value;
+  const ville=document.getElementById("ville").value;
+
+  if(!nom || !tel || !ville || selectedTypes.length===0 || selectedTypes.every(t=>t.qte===0)){
+    alert("⚠️ عفاك عمر جميع المعلومات واختر نوع/أنواع التمر وحدد الكمية والمدينة");
+    return;
+  }
+
+  const typesMessage = selectedTypes.filter(t=>t.qte>0).map(t=>`🍯 ${t.type}: ${t.qte} kg (${t.price} dh/kg)`).join("\n");
+  const prixText = document.getElementById("prix").innerText;
+  const message = `السلام عليكم
+👤 الاسم: ${nom}
+📞 الهاتف: ${tel}
+🏙️ المدينة: ${ville}
+${typesMessage}
+💰 ${prixText}`;
+
+  let url="";
+  if(typeEnvoi==='direct') url="https://wa.me/212675086335?text="+encodeURIComponent(message);
+  else if(typeEnvoi==='groupe') url="https://wa.me/?text="+encodeURIComponent(message);
+  else if(typeEnvoi==='collegue') url="https://wa.me/2126XXXXXXX?text="+encodeURIComponent(message);
+
+  window.open(url);
+}
+
+// مشاركة الصفحة
+function partagerLien(){
+  const lien=window.location.href;
+  const message=`شوف هاد الصفحة: ${lien}`;
+  const url="https://wa.me/?text="+encodeURIComponent(message);
+  window.open(url,"_blank");
+}
+</script>
+
+</body>
+</html>
